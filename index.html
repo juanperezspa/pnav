@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planificación Naviera | Terminal Portuario</title>
+  <!-- ExcelJS para lectura de archivos Excel .xlsx con colores de celda -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    /* =====================================================================
+       VARIABLES CORPORATIVAS MARÍTIMAS (Estilo home.stiport.com)
+       ===================================================================== */
+    :root {
+      --sti-navy: #002b5c;
+      --sti-dark: #001d3d;
+      --sti-blue: #005696;
+      --sti-cyan: #00a3e0;
+      --sti-orange: #f37021;
+      --sti-light: #e6f4fa;
+      --sti-bg: #f4f6f9;
+      --sti-border: #cbd5e1;
+      --sti-text: #1e293b;
+      --sti-muted: #64748b;
+      --white: #ffffff;
+      --success: #059669;
+      --success-dark: #047857;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(0, 43, 92, 0.08);
+      --shadow-md: 0 6px 18px rgba(0, 43, 92, 0.12);
+      --shadow-lg: 0 16px 36px rgba(0, 29, 61, 0.25);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--sti-bg);
+      color: var(--sti-text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .spa-view {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================================
+       HEADERS & NAVBARS
+       ===================================================================== */
+    .topbar-light {
+      background: var(--white);
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-navy {
+      background: var(--sti-navy);
+      color: var(--white);
+      border-bottom: 3px solid var(--sti-cyan);
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sti-cyan);
+      margin-top: 2px;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--sti-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    /* =====================================================================
+       BUTTONS
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--sti-blue);
+      color: var(--white);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--sti-navy);
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn-cyan {
+      background: var(--sti-cyan);
+      color: var(--sti-dark);
+      font-weight: 700;
+    }
+    .btn-cyan:hover:not(:disabled) {
+      background: #0284c7;
+      color: var(--white);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: var(--white);
+    }
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-dark);
+    }
+
+    .btn-orange {
+      background: var(--sti-orange);
+      color: var(--white);
+    }
+    .btn-orange:hover:not(:disabled) {
+      background: #d85d12;
+    }
+
+    .btn-ghost-white {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--white);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .btn-ghost-white:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.85);
+      border-color: transparent;
+    }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--sti-navy);
+      border-color: var(--sti-border);
+    }
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--sti-cyan);
+      background: var(--sti-light);
+    }
+
+    .btn-sm {
+      font-size: 12px;
+      padding: 6px 12px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* =====================================================================
+       PÁGINA 1: HERO MARÍTIMO & LOGIN
+       ===================================================================== */
+    .hero-maritime {
+      flex: 1;
+      background: linear-gradient(135deg, #001d3d 0%, #002b5c 52%, #005696 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .hero-maritime::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 18% 82%, rgba(0, 163, 224, 0.2) 0%, transparent 45%),
+        radial-gradient(circle at 82% 18%, rgba(243, 112, 33, 0.14) 0%, transparent 38%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+      pointer-events: none;
+    }
+
+    .login-grid {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1060px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--sti-light);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sti-cyan);
+      display: inline-block;
+    }
+
+    .hero-title {
+      font-size: 40px;
+      font-weight: 800;
+      color: var(--white);
+      line-height: 1.15;
+      margin: 0 0 16px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title span {
+      color: var(--sti-cyan);
+    }
+
+    .hero-desc {
+      font-size: 15px;
+      color: #cbd5e1;
+      margin: 0 0 28px 0;
+      max-width: 540px;
+      line-height: 1.65;
+    }
+
+    .feature-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .feature-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      color: var(--white);
+      backdrop-filter: blur(4px);
+    }
+
+    .feature-card i {
+      color: var(--sti-cyan);
+      font-size: 18px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .feature-card .f-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .feature-card .f-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+
+    /* Login Card */
+    .login-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .login-card-header {
+      background: var(--sti-navy);
+      color: var(--white);
+      padding: 20px 24px;
+      border-bottom: 4px solid var(--sti-orange);
+    }
+
+    .login-card-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .login-card-header p {
+      margin: 4px 0 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .login-form {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--sti-text);
+      border: 1px solid var(--sti-border);
+      border-radius: var(--radius-sm);
+      background: var(--white);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-wrap .form-control {
+      padding-left: 36px;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--sti-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.18);
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .alert-danger {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+    }
+
+    .alert-warning {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    .alert-info {
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      color: #075985;
+    }
+
+    .cred-box {
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      padding: 16px 24px;
+    }
+
+    .cred-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sti-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .cred-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .cred-btn {
+      text-align: left;
+      background: var(--white);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .cred-btn:hover {
+      border-color: var(--sti-cyan);
+      background: var(--sti-light);
+    }
+
+    .cred-btn strong {
+      display: block;
+      font-size: 12px;
+      color: var(--sti-navy);
+    }
+
+    .cred-btn span {
+      font-size: 10px;
+      color: var(--sti-muted);
+    }
+
+    /* =====================================================================
+       MAIN CONTENT LAYOUT (PÁGINAS 2 Y 3)
+       ===================================================================== */
+    .main-container {
+      flex: 1;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 22px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sti-navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      margin: 3px 0 0 0;
+      font-size: 12px;
+      color: var(--sti-muted);
+    }
+
+    .card-body {
+      padding: 20px 22px;
+    }
+
+    /* Dropzone */
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: #fafcff;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--sti-cyan);
+      background: var(--sti-light);
+    }
+
+    .drop-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px auto;
+      border-radius: 50%;
+      background: var(--sti-light);
+      color: var(--sti-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--white);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--sti-navy);
+      line-height: 1.2;
+    }
+
+    /* Tables */
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 480px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .data-table thead th {
+      background: var(--sti-navy);
+      color: var(--white);
+      padding: 10px 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .data-table tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .color-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .badge-service {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--sti-light);
+      color: var(--sti-blue);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* =====================================================================
+       PÁGINA 3: FILTROS Y MATRIZ DE TRÁFICO DE NAVES
+       ===================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .filter-fields {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .filter-fields .form-group {
+      min-width: 180px;
+      flex: 1;
+      max-width: 240px;
+    }
+
+    .filter-info {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 12px;
+      color: var(--sti-muted);
+      border-left: 1px solid #e2e8f0;
+      padding-left: 18px;
+    }
+
+    .matrix-scroll {
+      overflow-x: auto;
+    }
+
+    .matrix-table {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      border: 1px solid #cbd5e1;
+    }
+
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+    }
+
+    .sticky-corner {
+      position: sticky;
+      left: 0;
+      top: 0;
+      z-index: 25;
+    }
+
+    .matrix-day-th {
+      background: var(--sti-navy);
+      color: var(--white);
+      padding: 8px 6px;
+      text-align: center;
+      border-left: 2px solid var(--sti-cyan) !important;
+    }
+
+    .matrix-shift-th {
+      background: var(--sti-blue);
+      color: var(--white);
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .matrix-shift-th.first-shift {
+      border-left: 2px solid var(--sti-cyan) !important;
+    }
+
+    .matrix-sitio-td {
+      background: #f1f5f9;
+      color: var(--sti-navy);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 18px 14px;
+      white-space: nowrap;
+      border-right: 2px solid #94a3b8 !important;
+    }
+
+    .sitio-marker {
+      display: inline-block;
+      width: 6px;
+      height: 22px;
+      border-radius: 3px;
+      background: var(--sti-orange);
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    .matrix-cell {
+      padding: 10px 6px;
+      text-align: center;
+      vertical-align: middle;
+      min-width: 96px;
+      transition: filter 0.15s;
+    }
+
+    .matrix-cell.first-shift {
+      border-left: 2px solid #94a3b8 !important;
+    }
+
+    .matrix-cell.occupied {
+      cursor: pointer;
+    }
+
+    .matrix-cell.occupied:hover {
+      filter: brightness(0.92);
+    }
+
+    .cell-vessel {
+      font-weight: 800;
+      font-size: 11px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .cell-service {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.18);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .legend-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    /* Empty state */
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--sti-muted);
+    }
+
+    .empty-state i {
+      font-size: 40px;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    /* Footer */
+    .site-footer {
+      background: var(--sti-dark);
+      color: #94a3b8;
+      font-size: 12px;
+      padding: 14px 20px;
+      border-top: 1px solid #1e293b;
+    }
+
+    .site-footer-light {
+      background: var(--white);
+      color: var(--sti-muted);
+      font-size: 12px;
+      padding: 12px 20px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .footer-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Tooltip & Toast */
+    #cell-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      background: rgba(15, 23, 42, 0.96);
+      color: #ffffff;
+      font-size: 11px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      max-width: 280px;
+      border: 1px solid #334155;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    #cell-tooltip.visible {
+      opacity: 1;
+    }
+
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9990;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      border-left: 4px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .toast-success { background: #047857; border-left-color: #34d399; }
+    .toast-error { background: #b91c1c; border-left-color: #f87171; }
+    .toast-warning { background: #b45309; border-left-color: #fbbf24; }
+    .toast-info { background: #002b5c; border-left-color: #00a3e0; }
+
+    /* =====================================================================
+       RESPONSIVE
+       ===================================================================== */
+    @media (max-width: 960px) {
+      .login-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .hero-title {
+        font-size: 32px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .filter-info {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 12px;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .feature-row {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .cred-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar-meta {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tooltip flotante para la matriz de tráfico -->
+  <div id="cell-tooltip"></div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-container"></div>
+
+  <!-- ===================================================================== -->
+  <!-- PÁGINA 1: BIENVENIDA Y LOGIN                                          -->
+  <!-- ===================================================================== -->
+  <div id="view-login" class="spa-view">
+    <header class="topbar-light">
+      <div class="topbar-inner">
+        <div class="brand">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="8" fill="#002b5c"/>
+            <path d="M8 26L14 14H20L14 26H8Z" fill="#00a3e0"/>
+            <path d="M18 26L24 14H32L26 26H18Z" fill="#ffffff"/>
+            <rect x="8" y="29" width="24" height="3" rx="1.5" fill="#f37021"/>
+          </svg>
+          <div>
+            <div class="brand-title" style="color: var(--sti-navy);">TERMINAL PORTUARIO</div>
+            <div class="brand-subtitle">Planificación Naviera</div>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span><i class="fa-solid fa-location-dot" style="color: var(--sti-orange);"></i> Chile</span>
+          <span>|</span>
+          <span><i class="fa-solid fa-shield-halved" style="color: var(--sti-blue);"></i> Acceso Corporativo</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="hero-maritime">
+      <div class="login-grid">
+        <!-- Bienvenida -->
+        <div>
+          <div class="hero-badge">
+            <span class="pulse-dot"></span>
+            OPERACIONES MARÍTIMAS &bull; CONTROL DE SITIOS
+          </div>
+          <h1 class="hero-title">Sistema de <span>Planificación Naviera</span></h1>
+          <p class="hero-desc">
+            Plataforma integral para la carga, administración y consulta semanal de la programación de naves por sitio y turno. Importe directamente planillas Excel conservando su codificación visual de colores y exporte registros normalizados en formato CSV.
+          </p>
+          <div class="feature-row">
+            <div class="feature-card">
+              <i class="fa-solid fa-file-excel"></i>
+              <div class="f-title">Carga Excel</div>
+              <div class="f-sub">Lectura de .xlsx con colores de celda</div>
+            </div>
+            <div class="feature-card">
+              <i class="fa-solid fa-file-csv"></i>
+              <div class="f-title">Exportación CSV</div>
+              <div class="f-sub">Campos de texto entre comillas dobles</div>
+            </div>
+            <div class="feature-card">
+              <i class="fa-solid fa-ship"></i>
+              <div class="f-title">Tráfico 7 Días</div>
+              <div class="f-sub">Matriz Sitio 1, 2 y 3 por turnos</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formulario de Login -->
+        <div class="login-card">
+          <div class="login-card-header">
+            <h2><i class="fa-solid fa-right-to-bracket" style="color: var(--sti-cyan);"></i> Iniciar Sesión</h2>
+            <p>Ingrese sus credenciales para acceder al portal.</p>
+          </div>
+          <form id="login-form" class="login-form">
+            <div id="login-error" class="alert-box alert-danger hidden">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span id="login-error-text">Usuario o contraseña incorrectos.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="login-user">Usuario</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-user"></i>
+                <input type="text" id="login-user" class="form-control" placeholder="Ej: admin o normal" autocomplete="username" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="login-pass">Password</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-lock"></i>
+                <input type="password" id="login-pass" class="form-control" placeholder="Ingrese su password" autocomplete="current-password" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+              <span>Ingresar al Sistema</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </form>
+
+          <div class="cred-box">
+            <div class="cred-title"><i class="fa-solid fa-circle-info" style="color: var(--sti-cyan);"></i> Credenciales de Prueba</div>
+            <div class="cred-grid">
+              <button type="button" class="cred-btn" onclick="quickFillLogin('admin', 'admin')">
+                <strong>admin / admin</strong>
+                <span>Administrador (Pág. 2)</span>
+              </button>
+              <button type="button" class="cred-btn" onclick="quickFillLogin('normal', 'normal')">
+                <strong>normal / normal</strong>
+                <span>Consulta Tráfico (Pág. 3)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>&copy; <span id="footer-year"></span> Terminal Portuario &mdash; Gerencia de Operaciones Navieras.</span>
+        <span>Sistema de Planificación Naviera</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PÁGINA 2: ADMINISTRADOR - CARGA EXCEL Y EXPORTACIÓN CSV               -->
+  <!-- ===================================================================== -->
+  <div id="view-admin" class="spa-view hidden">
+    <header class="topbar-navy">
+      <div class="topbar-inner">
+        <div class="brand">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="8" fill="#005696"/>
+            <path d="M8 26L14 14H20L14 26H8Z" fill="#00a3e0"/>
+            <path d="M18 26L24 14H32L26 26H18Z" fill="#ffffff"/>
+            <rect x="8" y="29" width="24" height="3" rx="1.5" fill="#f37021"/>
+          </svg>
+          <div>
+            <div class="brand-title">PLANIFICACIÓN NAVIERA</div>
+            <div class="brand-subtitle">Administración &bull; Carga Excel</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-pill"><i class="fa-solid fa-user-shield" style="color: var(--sti-cyan);"></i> admin</span>
+          <button type="button" class="btn btn-cyan btn-sm" onclick="navigateTo('query')">
+            <i class="fa-solid fa-table-cells"></i> Ver Consulta (Pág. 3)
+          </button>
+          <button type="button" class="btn btn-ghost-white btn-sm" onclick="logout()">
+            <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Tarjeta de carga -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h1 class="card-title"><i class="fa-solid fa-file-excel" style="color: var(--success);"></i> Cargar Planilla Excel de Planificación Naviera</h1>
+            <p class="card-subtitle">
+              Extrae <strong>Versión</strong> (<code>AF2</code>), <strong>Día</strong> (Col. <code>B</code>), <strong>Turno</strong> (Col. <code>C</code>), <strong>Sitios</strong> (Fila <code>5</code>) y <strong>Naves/Colores</strong> (desde Fila <code>9</code> y Col. <code>E</code>).
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-orange btn-sm" onclick="loadDemoData()">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Datos de Demostración
+            </button>
+            <button type="button" id="btn-download-csv" class="btn btn-success btn-sm" onclick="downloadCSV()" disabled>
+              <i class="fa-solid fa-file-csv"></i> Exportar CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div id="drop-zone" class="drop-zone" onclick="document.getElementById('excel-file-input').click()">
+            <input type="file" id="excel-file-input" accept=".xlsx" class="hidden" onchange="handleFileSelect(event)">
+            <div class="drop-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+            <div style="font-size:14px; font-weight:700; color:var(--sti-navy);">
+              Arrastre su archivo Excel (.xlsx) aquí o <span style="color:var(--sti-cyan); text-decoration:underline;">selecciónelo desde su equipo</span>
+            </div>
+            <div style="font-size:12px; color:var(--sti-muted); margin-top:4px;">
+              Al cargar el archivo se guardará en memoria, se actualizará la vista previa y se descargará automáticamente el CSV con todos los campos string entre comillas dobles.
+            </div>
+          </div>
+
+          <div id="upload-status" class="alert-box alert-info hidden" style="margin-top:14px;">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span id="upload-status-text">Procesando planilla Excel...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPIs -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:#e0e7ff; color:var(--sti-navy);"><i class="fa-solid fa-calendar-check"></i></div>
+          <div>
+            <div class="kpi-label">Versión Planilla</div>
+            <div id="kpi-version" class="kpi-value">--/--/----</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--sti-light); color:var(--sti-blue);"><i class="fa-solid fa-database"></i></div>
+          <div>
+            <div class="kpi-label">Total Registros</div>
+            <div id="kpi-total" class="kpi-value">0</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:#d1fae5; color:var(--success);"><i class="fa-solid fa-ship"></i></div>
+          <div>
+            <div class="kpi-label">Naves Únicas</div>
+            <div id="kpi-vessels" class="kpi-value">0</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:#ffedd5; color:var(--sti-orange);"><i class="fa-solid fa-calendar-days"></i></div>
+          <div>
+            <div class="kpi-label">Rango de Fechas</div>
+            <div id="kpi-range" class="kpi-value" style="font-size:13px;">Sin datos</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabla vista previa -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" style="font-size:14px; text-transform:uppercase;">Vista Previa del Arreglo en Memoria</h2>
+            <p class="card-subtitle">Registros cargados que alimentan la exportación CSV y la consulta de tráfico.</p>
+          </div>
+          <label style="font-size:12px; color:#475569; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="filter-only-vessels" onchange="renderAdminTable()">
+            Solo registros con nave asignada
+          </label>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Fecha</th>
+                <th>DiaSemana</th>
+                <th style="text-align:center;">Turno</th>
+                <th style="text-align:center;">Sitio</th>
+                <th>Nave</th>
+                <th>Servicio</th>
+                <th>Color</th>
+                <th>NaveFullExcel</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body">
+              <tr>
+                <td colspan="9" style="text-align:center; padding:40px; color:#94a3b8;">
+                  No hay datos cargados aún. Suba una planilla Excel (.xlsx) o presione <strong>"Datos de Demostración"</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer-light">
+      <div class="footer-inner">
+        <span>Terminal Portuario &bull; Panel Administrador</span>
+        <span>Persistencia local activa</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PÁGINA 3: CONSULTA DE TRÁFICO DE NAVES                                -->
+  <!-- ===================================================================== -->
+  <div id="view-query" class="spa-view hidden">
+    <header class="topbar-navy">
+      <div class="topbar-inner">
+        <div class="brand">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="8" fill="#005696"/>
+            <path d="M8 26L14 14H20L14 26H8Z" fill="#00a3e0"/>
+            <path d="M18 26L24 14H32L26 26H18Z" fill="#ffffff"/>
+            <rect x="8" y="29" width="24" height="3" rx="1.5" fill="#f37021"/>
+          </svg>
+          <div>
+            <div class="brand-title">TRÁFICO DE NAVES</div>
+            <div class="brand-subtitle">Consulta de Planificación Naviera</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-pill"><i class="fa-solid fa-user" style="color: var(--sti-cyan);"></i> <span id="query-user-badge">normal</span></span>
+          <button type="button" id="btn-back-admin" class="btn btn-outline btn-sm hidden" onclick="navigateTo('admin')">
+            <i class="fa-solid fa-arrow-left"></i> Volver a Admin
+          </button>
+          <button type="button" class="btn btn-ghost-white btn-sm" onclick="logout()">
+            <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Barra de Filtros -->
+      <section class="card">
+        <div class="card-body">
+          <div class="filter-bar">
+            <div class="filter-fields">
+              <div class="form-group">
+                <label for="query-desde"><i class="fa-regular fa-calendar" style="color:var(--sti-cyan);"></i> Fecha Desde</label>
+                <input type="date" id="query-desde" class="form-control">
+              </div>
+              <div class="form-group">
+                <label for="query-hasta"><i class="fa-regular fa-calendar" style="color:var(--sti-cyan);"></i> Fecha Hasta <span style="font-weight:400; color:#94a3b8;">(máx. 7 días)</span></label>
+                <input type="date" id="query-hasta" class="form-control">
+              </div>
+              <button type="button" class="btn btn-primary" style="height:38px;" onclick="executeQuery()">
+                <i class="fa-solid fa-magnifying-glass"></i> Consulta
+              </button>
+            </div>
+            <div class="filter-info">
+              <div>
+                <div class="kpi-label">Versión Cargada</div>
+                <strong id="query-version-info" style="color:var(--sti-navy);">--/--/----</strong>
+              </div>
+              <div>
+                <div class="kpi-label">Turnos</div>
+                <span>T1: 7-15 &bull; T2: 15-23 &bull; T3: 23-7</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="query-alert" class="alert-box alert-warning hidden" style="margin-top:14px;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="query-alert-text"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Matriz -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fa-solid fa-anchor" style="color:var(--sti-cyan);"></i> Programación de Sitios de Atraque</h2>
+          <span id="query-result-badge" class="badge-service" style="font-size:11px; padding:4px 10px;">Esperando consulta</span>
+        </div>
+
+        <div id="matrix-empty-state" class="empty-state">
+          <i class="fa-solid fa-ship"></i>
+          <h3 style="margin:0 0 6px 0; color:#334155;">No hay planificación cargada</h3>
+          <p style="font-size:12px; max-width:440px; margin:0 auto 16px auto;">
+            Cargue una planilla Excel desde el perfil <strong>admin</strong> o utilice datos de demostración para visualizar la matriz de tráfico de naves.
+          </p>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="loadDemoDataAndQuery()">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Cargar Datos de Demostración
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="logout()">Ir al Login (Admin)</button>
+          </div>
+        </div>
+
+        <div id="matrix-scroll-wrapper" class="matrix-scroll hidden">
+          <table class="matrix-table">
+            <thead id="matrix-thead"></thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Leyenda -->
+      <section id="matrix-legend-card" class="card hidden">
+        <div class="card-body">
+          <div class="kpi-label" style="margin-bottom:10px;">Naves en el Periodo Consultado</div>
+          <div id="matrix-legend" class="legend-wrap"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer-light">
+      <div class="footer-inner">
+        <span>Terminal Portuario &bull; Tráfico de Naves</span>
+        <span>Pase el cursor sobre un bloque de nave para ver el detalle completo</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: LÓGICA DE NEGOCIO                                         -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'sti_planificacion_naviera_v2';
+    const DIAS_SEMANA_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const SHIFT_LABELS = { 1: '7-15', 2: '15-23', 3: '23-7' };
+    // Ordenados de mayor a menor longitud para coincidencia exacta (ej: "CONO SUR", "WSA3", "AC3")
+    const SERVICIOS_VALIDOS = ['CONO SUR', 'ATACAMA', 'ALPACA', 'ANDEX', 'WSA3', 'WSA6', 'AC3'];
+
+    // Arreglo principal en memoria exigido
+    window.planificacionData = [];
+    let currentUser = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      loadFromLocalStorage();
+      setupDropZone();
+      setupLoginForm();
+    });
+
+    // =========================================================================
+    // UTILIDADES UI
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-xmark',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      };
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        setTimeout(() => toast.remove(), 260);
+      }, 3800);
+    }
+
+    function getContrastTextColor(hexColor) {
+      if (!hexColor) return '#0f172a';
+      const hex = hexColor.replace('#', '');
+      if (hex.length !== 6) return '#0f172a';
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+      return yiq >= 138 ? '#0f172a' : '#ffffff';
+    }
+
+    function formatDateDDMMYYYY(dateObj) {
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const y = dateObj.getFullYear();
+      return `${d}/${m}/${y}`;
+    }
+
+    function ddmmyyyyToISO(ddmmyyyy) {
+      if (!ddmmyyyy) return '';
+      const p = ddmmyyyy.split('/');
+      if (p.length !== 3) return '';
+      return `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+    }
+
+    function isoToDateObj(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN Y AUTENTICACIÓN
+    // =========================================================================
+    function quickFillLogin(user, pass) {
+      document.getElementById('login-user').value = user;
+      document.getElementById('login-pass').value = pass;
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    function setupLoginForm() {
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const user = document.getElementById('login-user').value.trim();
+        const pass = document.getElementById('login-pass').value.trim();
+        const errBox = document.getElementById('login-error');
+
+        if (user === 'admin' && pass === 'admin') {
+          currentUser = 'admin';
+          errBox.classList.add('hidden');
+          navigateTo('admin');
+          showToast('Bienvenido, administrador.', 'success');
+        } else if (user === 'normal' && pass === 'normal') {
+          currentUser = 'normal';
+          errBox.classList.add('hidden');
+          navigateTo('query');
+          showToast('Bienvenido a Tráfico de Naves.', 'info');
+        } else {
+          errBox.classList.remove('hidden');
+          document.getElementById('login-error-text').textContent = 'Credenciales inválidas. Use admin/admin o normal/normal.';
+        }
+      });
+    }
+
+    function navigateTo(view) {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('view-query').classList.add('hidden');
+
+      if (view === 'login') {
+        document.getElementById('view-login').classList.remove('hidden');
+      } else if (view === 'admin') {
+        document.getElementById('view-admin').classList.remove('hidden');
+        updateAdminUI();
+      } else if (view === 'query') {
+        document.getElementById('view-query').classList.remove('hidden');
+        document.getElementById('query-user-badge').textContent = currentUser || 'normal';
+        document.getElementById('btn-back-admin').classList.toggle('hidden', currentUser !== 'admin');
+        initQueryView();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('login-pass').value = '';
+      document.getElementById('login-error').classList.add('hidden');
+      navigateTo('login');
+    }
+
+    // =========================================================================
+    // PERSISTENCIA LOCAL
+    // =========================================================================
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(window.planificacionData));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) window.planificacionData = parsed;
+        }
+      } catch (e) {
+        console.warn('Error leyendo localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // PARSEO DE NAVE Y SERVICIO
+    // =========================================================================
+    function parseNaveAndServicio(naveFullExcel) {
+      if (!naveFullExcel) return { nave: '', servicio: '' };
+      // Eliminar "MTS" (insensible a mayúsculas/minúsculas)
+      const cleaned = naveFullExcel.replace(/MTS/gi, '').replace(/\s+/g, ' ').trim();
+      // Detectar dimensión tipo "axb" o "a/b"
+      const dimRegex = /(\d+\s*[xX×\/]\s*\d+)/;
+      const match = cleaned.match(dimRegex);
+
+      const nave = match ? cleaned.substring(0, match.index).trim() : cleaned;
+
+      // Buscar servicio en lista permitida (priorizando nombres más largos)
+      const upperCleaned = cleaned.toUpperCase();
+      let servicio = '';
+      for (const s of SERVICIOS_VALIDOS) {
+        if (upperCleaned.includes(s)) {
+          servicio = s;
+          break;
+        }
+      }
+      return { nave, servicio };
+    }
+
+    // =========================================================================
+    // LECTURA DE EXCEL CON EXCELJS (COLORES DE CELDA)
+    // =========================================================================
+    function setupDropZone() {
+      const dz = document.getElementById('drop-zone');
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.remove('dragover');
+        });
+      });
+      dz.addEventListener('drop', (e) => {
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) processExcelFile(files[0]);
+      });
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) processExcelFile(file);
+      event.target.value = '';
+    }
+
+    function extractCellText(cell) {
+      if (!cell || cell.value === null || cell.value === undefined) return '';
+      const val = cell.value;
+      if (typeof val === 'object') {
+        if (Array.isArray(val.richText)) return val.richText.map(rt => rt.text).join('').trim();
+        if (val.result !== undefined && val.result !== null) return String(val.result).trim();
+        if (val instanceof Date) return formatDateDDMMYYYY(val);
+        if (val.text) return String(val.text).trim();
+      }
+      return String(val).trim();
+    }
+
+    function getCellHexColor(cell) {
+      if (!cell || !cell.fill || cell.fill.type !== 'pattern' || cell.fill.pattern === 'none') return '';
+      const fg = cell.fill.fgColor;
+      if (!fg) return '';
+      if (fg.argb) {
+        const argb = String(fg.argb).replace('#', '').toUpperCase();
+        if (argb.length === 8) {
+          const rgb = argb.substring(2);
+          return rgb === 'FFFFFF' ? '' : `#${rgb}`;
+        }
+        if (argb.length === 6) {
+          return argb === 'FFFFFF' ? '' : `#${argb}`;
+        }
+      }
+      if (fg.theme !== undefined) {
+        const themePalette = {
+          0: '#FFFFFF', 1: '#000000', 2: '#EEECE1', 3: '#1F497D',
+          4: '#4F81BD', 5: '#C0504D', 6: '#9BBB59', 7: '#8064A2',
+          8: '#4BACC6', 9: '#F79646'
+        };
+        const base = themePalette[fg.theme];
+        if (base && base !== '#FFFFFF') return base;
+      }
+      return '';
+    }
+
+    function parseVersionDate(cellValue) {
+      if (!cellValue) return formatDateDDMMYYYY(new Date());
+      if (cellValue instanceof Date) return formatDateDDMMYYYY(cellValue);
+      if (typeof cellValue === 'number' && cellValue > 20000) {
+        const utcDays = Math.floor(cellValue - 25569);
+        const dt = new Date(utcDays * 86400 * 1000);
+        return formatDateDDMMYYYY(new Date(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
+      }
+      const str = String(cellValue).trim();
+      const m = str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (m) {
+        const d = m[1].padStart(2, '0');
+        const mo = m[2].padStart(2, '0');
+        let y = m[3];
+        if (y.length === 2) y = `20${y}`;
+        return `${d}/${mo}/${y}`;
+      }
+      const fallback = new Date(str);
+      return !isNaN(fallback.getTime()) ? formatDateDDMMYYYY(fallback) : formatDateDDMMYYYY(new Date());
+    }
+
+    async function processExcelFile(file) {
+      const statusBox = document.getElementById('upload-status');
+      const statusText = document.getElementById('upload-status-text');
+      statusBox.classList.remove('hidden');
+      statusText.textContent = `Procesando "${file.name}" y extrayendo colores...`;
+
+      try {
+        if (typeof ExcelJS === 'undefined') {
+          throw new Error('La librería ExcelJS no pudo cargarse. Verifique su conexión a internet.');
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(arrayBuffer);
+
+        const ws = workbook.worksheets[0];
+        if (!ws) throw new Error('El archivo Excel no contiene hojas.');
+
+        // 1. Versión desde celda AF2 (formato dd/mm/yyyy)
+        const af2Cell = ws.getCell('AF2');
+        const rawAf2 = (af2Cell.value && typeof af2Cell.value === 'object' && af2Cell.value.result !== undefined)
+          ? af2Cell.value.result
+          : af2Cell.value;
+        const versionStr = parseVersionDate(rawAf2);
+        const verMonthStr = versionStr.substring(3, 5);
+        const verYearFull = parseInt(versionStr.substring(6, 10), 10);
+
+        // 2. Identificar columnas en fila 5 con SITIO 1, SITIO 2, SITIO 3
+        const sitioColumns = { 1: [], 2: [], 3: [] };
+        const maxCol = Math.max(ws.columnCount, 40);
+        const row5 = ws.getRow(5);
+        for (let c = 5; c <= maxCol; c++) {
+          const text = extractCellText(row5.getCell(c)).toUpperCase().replace(/\s+/g, ' ');
+          if (text.includes('SITIO 1')) sitioColumns[1].push(c);
+          else if (text.includes('SITIO 2')) sitioColumns[2].push(c);
+          else if (text.includes('SITIO 3')) sitioColumns[3].push(c);
+        }
+
+        if (!sitioColumns[1].length && !sitioColumns[2].length && !sitioColumns[3].length) {
+          for (let c = 5; c <= 11; c++) sitioColumns[1].push(c);
+          for (let c = 12; c <= 18; c++) sitioColumns[2].push(c);
+          for (let c = 19; c <= 25; c++) sitioColumns[3].push(c);
+        }
+
+        // 3. Procesar filas desde fila 9
+        const results = [];
+        let lastKnownDay = null;
+        let passedEne = false;
+        const maxRow = ws.rowCount;
+
+        for (let r = 9; r <= maxRow; r++) {
+          const row = ws.getRow(r);
+          const colA = extractCellText(row.getCell(1)).toUpperCase();
+          const colB = extractCellText(row.getCell(2));
+          const colC = extractCellText(row.getCell(3));
+
+          if (colA.includes('ENE')) {
+            passedEne = true;
+          }
+
+          if (!colB && !colC) continue;
+
+          // Día desde B(r), o si está vacío B(r+1)
+          let dayStr = colB;
+          if (!dayStr) {
+            const nextB = r + 1 <= maxRow ? extractCellText(ws.getRow(r + 1).getCell(2)) : '';
+            if (nextB && /\d/.test(nextB)) {
+              dayStr = nextB;
+            } else if (lastKnownDay) {
+              dayStr = lastKnownDay;
+            }
+          }
+
+          const dayMatch = String(dayStr).match(/\d{1,2}/);
+          if (!dayMatch) continue;
+          const dayNum = parseInt(dayMatch[0], 10);
+          if (dayNum < 1 || dayNum > 31) continue;
+          lastKnownDay = String(dayNum);
+
+          // Si columna A contiene "ENE" (o ya pasó una fila con "ENE"), sumar 1 al año calculado
+          let calcYear = verYearFull;
+          let calcMonth = parseInt(verMonthStr, 10);
+          if (passedEne) {
+            calcYear += 1;
+            calcMonth = 1;
+          }
+
+          const fechaObj = new Date(calcYear, calcMonth - 1, dayNum);
+          const fechaStr = formatDateDDMMYYYY(fechaObj);
+          const diaSemana = DIAS_SEMANA_ES[fechaObj.getDay()];
+
+          let turnoNum = colC;
+          if (!turnoNum) {
+            turnoNum = String(((results.length / 3) % 3) + 1);
+          } else {
+            const tm = turnoNum.match(/\d+/);
+            if (tm) turnoNum = tm[0];
+          }
+
+          // Generar 3 registros por sitio: "1", "2", "3"
+          for (let sitio = 1; sitio <= 3; sitio++) {
+            const colsForSitio = sitioColumns[sitio];
+            let matchedColor = '';
+            const matchedParts = [];
+
+            for (const c of colsForSitio) {
+              const cell = row.getCell(c);
+              const color = getCellHexColor(cell);
+              const txt = extractCellText(cell);
+              if (color && !matchedColor) matchedColor = color;
+              if (txt && (!matchedColor || color === matchedColor)) {
+                if (!matchedParts.includes(txt)) matchedParts.push(txt);
+              }
+            }
+
+            if (matchedColor && matchedParts.length === 0) {
+              for (let c = 5; c <= maxCol; c++) {
+                const cell = row.getCell(c);
+                if (getCellHexColor(cell) === matchedColor) {
+                  const txt = extractCellText(cell);
+                  if (txt && !matchedParts.includes(txt)) matchedParts.push(txt);
+                }
+              }
+            }
+
+            const naveFullExcel = matchedParts.join(' ').trim();
+            const { nave, servicio } = parseNaveAndServicio(naveFullExcel);
+
+            results.push({
+              Version: versionStr,
+              Fecha: fechaStr,
+              DiaSemana: diaSemana,
+              Turno: String(turnoNum),
+              Sitio: String(sitio),
+              NaveFullExcel: naveFullExcel,
+              Nave: nave,
+              Servicio: servicio,
+              Color: matchedColor
+            });
+          }
+        }
+
+        if (results.length === 0) {
+          throw new Error('No se encontraron registros válidos a partir de la fila 9.');
+        }
+
+        window.planificacionData = results;
+        saveToLocalStorage();
+        updateAdminUI();
+        downloadCSV();
+
+        statusBox.classList.add('hidden');
+        showToast(`Planilla cargada: ${results.length} registros. CSV descargado.`, 'success');
+      } catch (err) {
+        console.error(err);
+        statusBox.classList.add('hidden');
+        showToast(`Error: ${err.message}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // DATOS DE DEMOSTRACIÓN
+    // =========================================================================
+    function buildDemoRecords() {
+      const today = new Date();
+      const versionStr = formatDateDDMMYYYY(today);
+
+      const rawSamples = [
+        { full: 'MSC ANNA MTS 300x400 WSA3 MOV 850', color: '#005696' },
+        { full: 'MAERSK GUAYAQUIL MTS 280/350 ATACAMA MOV 1120', color: '#00a3e0' },
+        { full: 'HAPAG VALPARAISO MTS 260x320 WSA6 MOV 640', color: '#e67e22' },
+        { full: 'CMA CGM CHILE MTS 310/390 CONO SUR MOV 980', color: '#2e7d32' },
+        { full: 'EVER GIVEN II MTS 340x400 AC3 MOV 1450', color: '#6a1b9a' },
+        { full: 'ONE SAN ANTONIO MTS 275/330 ALPACA MOV 730', color: '#c62828' },
+        { full: 'COSCO PACIFIC MTS 290x360 ANDEX MOV 890', color: '#00838f' }
+      ];
+
+      const vessels = rawSamples.map(s => {
+        const parsed = parseNaveAndServicio(s.full);
+        return { nave: parsed.nave, servicio: parsed.servicio, full: s.full, color: s.color };
+      });
+
+      const assignmentMap = {
+        '0-1-1': vessels[0], '0-2-1': vessels[0], '0-3-1': vessels[0],
+        '1-1-1': vessels[0], '1-2-1': vessels[3], '1-3-1': vessels[3],
+        '2-1-1': vessels[3], '2-2-1': vessels[3],
+        '3-1-1': vessels[5], '3-2-1': vessels[5], '3-3-1': vessels[5],
+        '4-2-1': vessels[6], '4-3-1': vessels[6],
+        '5-1-1': vessels[6], '5-2-1': vessels[2], '5-3-1': vessels[2],
+        '6-1-1': vessels[2],
+
+        '0-2-2': vessels[1], '0-3-2': vessels[1],
+        '1-1-2': vessels[1], '1-2-2': vessels[1],
+        '2-2-2': vessels[4], '2-3-2': vessels[4],
+        '3-1-2': vessels[4], '3-2-2': vessels[4], '3-3-2': vessels[4],
+        '4-1-2': vessels[0], '4-2-2': vessels[0],
+        '5-3-2': vessels[3],
+        '6-1-2': vessels[3], '6-2-2': vessels[3],
+
+        '0-1-3': vessels[2], '0-2-3': vessels[2],
+        '1-3-3': vessels[5],
+        '2-1-3': vessels[5], '2-2-3': vessels[5],
+        '3-3-3': vessels[1],
+        '4-1-3': vessels[1], '4-2-3': vessels[1], '4-3-3': vessels[1],
+        '5-1-3': vessels[4], '5-2-3': vessels[4],
+        '6-2-3': vessels[6], '6-3-3': vessels[6]
+      };
+
+      const records = [];
+      for (let d = 0; d < 7; d++) {
+        const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
+        const fechaStr = formatDateDDMMYYYY(dt);
+        const diaSemana = DIAS_SEMANA_ES[dt.getDay()];
+
+        for (let turno = 1; turno <= 3; turno++) {
+          for (let sitio = 1; sitio <= 3; sitio++) {
+            const v = assignmentMap[`${d}-${turno}-${sitio}`];
+            records.push({
+              Version: versionStr,
+              Fecha: fechaStr,
+              DiaSemana: diaSemana,
+              Turno: String(turno),
+              Sitio: String(sitio),
+              NaveFullExcel: v ? v.full : '',
+              Nave: v ? v.nave : '',
+              Servicio: v ? v.servicio : '',
+              Color: v ? v.color : ''
+            });
+          }
+        }
+      }
+      return records;
+    }
+
+    function loadDemoData() {
+      window.planificacionData = buildDemoRecords();
+      saveToLocalStorage();
+      updateAdminUI();
+      showToast('Datos de demostración cargados (7 días, 3 turnos, 3 sitios).', 'success');
+    }
+
+    function loadDemoDataAndQuery() {
+      loadDemoData();
+      initQueryView();
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN CSV (TODOS LOS CAMPOS STRING ENTRE COMILLAS DOBLES)
+    // =========================================================================
+    function downloadCSV() {
+      if (!window.planificacionData || window.planificacionData.length === 0) {
+        showToast('No hay datos para exportar a CSV.', 'warning');
+        return;
+      }
+
+      const headers = ['Version', 'Fecha', 'DiaSemana', 'Turno', 'Sitio', 'NaveFullExcel', 'Nave', 'Servicio', 'Color'];
+
+      // Encerrar SIEMPRE cada campo string entre comillas dobles, escapando comillas internas como ""
+      const quoteCSVString = (val) => {
+        const str = val === null || val === undefined ? '' : String(val);
+        return `"${str.replace(/"/g, '""')}"`;
+      };
+
+      const rows = [headers.map(h => quoteCSVString(h)).join(',')];
+      window.planificacionData.forEach(item => {
+        rows.push(headers.map(h => quoteCSVString(item[h])).join(','));
+      });
+
+      const csvContent = '\uFEFF' + rows.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const verSafe = (window.planificacionData[0].Version || 'plan').replace(/\//g, '-');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `planificacion_naviera_${verSafe}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // RENDERIZADO PÁGINA 2 (ADMIN)
+    // =========================================================================
+    function updateAdminUI() {
+      const btnCsv = document.getElementById('btn-download-csv');
+      if (window.planificacionData.length > 0) {
+        btnCsv.disabled = false;
+        const version = window.planificacionData[0].Version || '--/--/----';
+        const uniqueVessels = new Set(window.planificacionData.filter(r => r.Nave).map(r => r.Nave)).size;
+        const uniqueDates = [...new Set(window.planificacionData.map(r => r.Fecha))];
+        const rangeStr = uniqueDates.length > 1
+          ? `${uniqueDates[0]} - ${uniqueDates[uniqueDates.length - 1]}`
+          : (uniqueDates[0] || 'Sin datos');
+
+        document.getElementById('kpi-version').textContent = version;
+        document.getElementById('kpi-total').textContent = window.planificacionData.length.toLocaleString('es-CL');
+        document.getElementById('kpi-vessels').textContent = uniqueVessels;
+        document.getElementById('kpi-range').textContent = rangeStr;
+      } else {
+        btnCsv.disabled = true;
+        document.getElementById('kpi-version').textContent = '--/--/----';
+        document.getElementById('kpi-total').textContent = '0';
+        document.getElementById('kpi-vessels').textContent = '0';
+        document.getElementById('kpi-range').textContent = 'Sin datos';
+      }
+      renderAdminTable();
+    }
+
+    function renderAdminTable() {
+      const tbody = document.getElementById('admin-table-body');
+      const onlyVessels = document.getElementById('filter-only-vessels').checked;
+      const rows = onlyVessels ? window.planificacionData.filter(r => r.Nave) : window.planificacionData;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:36px; color:#94a3b8;">No hay registros para mostrar.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const swatch = r.Color
+          ? `<span style="font-family:monospace; font-size:11px;"><span class="color-swatch" style="background:${r.Color}"></span>${r.Color}</span>`
+          : `<span style="color:#cbd5e1;">--</span>`;
+
+        return `
+          <tr>
+            <td style="font-family:monospace; color:#475569;">${r.Version}</td>
+            <td style="font-weight:600; color:var(--sti-navy);">${r.Fecha}</td>
+            <td style="color:#475569;">${r.DiaSemana}</td>
+            <td style="text-align:center; font-weight:700;">${r.Turno}</td>
+            <td style="text-align:center; font-weight:700; color:var(--sti-blue);">S${r.Sitio}</td>
+            <td style="font-weight:700;">${r.Nave || '<span style="color:#cbd5e1; font-weight:400;">Libre</span>'}</td>
+            <td>${r.Servicio ? `<span class="badge-service">${r.Servicio}</span>` : '<span style="color:#cbd5e1;">--</span>'}</td>
+            <td>${swatch}</td>
+            <td style="color:#64748b; font-size:11px; max-width:260px; overflow:hidden; text-overflow:ellipsis;" title="${r.NaveFullExcel || ''}">${r.NaveFullExcel || '--'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDERIZADO PÁGINA 3 (CONSULTA TRÁFICO DE NAVES)
+    // =========================================================================
+    function initQueryView() {
+      const emptyState = document.getElementById('matrix-empty-state');
+      const wrapper = document.getElementById('matrix-scroll-wrapper');
+      const legendCard = document.getElementById('matrix-legend-card');
+      document.getElementById('query-alert').classList.add('hidden');
+
+      if (!window.planificacionData || window.planificacionData.length === 0) {
+        emptyState.classList.remove('hidden');
+        wrapper.classList.add('hidden');
+        legendCard.classList.add('hidden');
+        document.getElementById('query-version-info').textContent = '--/--/----';
+        document.getElementById('query-result-badge').textContent = 'Sin datos';
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      document.getElementById('query-version-info').textContent = window.planificacionData[0].Version || '--/--/----';
+
+      const isoDates = [...new Set(window.planificacionData.map(r => ddmmyyyyToISO(r.Fecha)).filter(Boolean))].sort();
+      if (isoDates.length > 0) {
+        const minISO = isoDates[0];
+        const minDate = isoToDateObj(minISO);
+        const maxAllowed = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate() + 6);
+        const lastAvailable = isoToDateObj(isoDates[isoDates.length - 1]);
+        const endDate = lastAvailable < maxAllowed ? lastAvailable : maxAllowed;
+
+        document.getElementById('query-desde').value = minISO;
+        document.getElementById('query-hasta').value = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`;
+      }
+
+      executeQuery();
+    }
+
+    function executeQuery() {
+      const alertBox = document.getElementById('query-alert');
+      const alertText = document.getElementById('query-alert-text');
+      alertBox.classList.add('hidden');
+
+      if (!window.planificacionData || window.planificacionData.length === 0) {
+        showToast('No hay planificación cargada.', 'warning');
+        return;
+      }
+
+      const desdeISO = document.getElementById('query-desde').value;
+      const hastaISO = document.getElementById('query-hasta').value;
+
+      if (!desdeISO || !hastaISO) {
+        alertText.textContent = 'Debe seleccionar Fecha Desde y Fecha Hasta.';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+
+      const startDate = isoToDateObj(desdeISO);
+      const endDate = isoToDateObj(hastaISO);
+
+      if (endDate < startDate) {
+        alertText.textContent = 'La Fecha Hasta no puede ser anterior a la Fecha Desde.';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+
+      const diffDays = Math.round((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+      let effectiveDays = diffDays;
+      if (diffDays > 7) {
+        effectiveDays = 7;
+        const limitedEnd = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 6);
+        document.getElementById('query-hasta').value = `${limitedEnd.getFullYear()}-${String(limitedEnd.getMonth() + 1).padStart(2, '0')}-${String(limitedEnd.getDate()).padStart(2, '0')}`;
+        alertText.textContent = 'El rango seleccionado superaba los 7 días. Se ajustó automáticamente a 7 días desde Fecha Desde.';
+        alertBox.classList.remove('hidden');
+        showToast('Rango ajustado automáticamente a 7 días.', 'warning');
+      }
+
+      const queryDates = [];
+      for (let i = 0; i < effectiveDays; i++) {
+        const dt = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+        queryDates.push({
+          fechaStr: formatDateDDMMYYYY(dt),
+          diaSemana: DIAS_SEMANA_ES[dt.getDay()]
+        });
+      }
+
+      renderTrafficMatrix(queryDates);
+    }
+
+    function renderTrafficMatrix(queryDates) {
+      const thead = document.getElementById('matrix-thead');
+      const tbody = document.getElementById('matrix-tbody');
+      const wrapper = document.getElementById('matrix-scroll-wrapper');
+      const legendCard = document.getElementById('matrix-legend-card');
+      const legendDiv = document.getElementById('matrix-legend');
+
+      wrapper.classList.remove('hidden');
+
+      let hRow1 = `<tr><th rowspan="2" class="sticky-corner" style="background:var(--sti-navy); color:#fff; padding:12px 14px; text-align:left; min-width:115px;">SITIO</th>`;
+      queryDates.forEach(d => {
+        hRow1 += `
+          <th colspan="3" class="matrix-day-th">
+            <div style="font-size:12px; font-weight:800; text-transform:uppercase;">${d.diaSemana}</div>
+            <div style="font-size:11px; font-weight:400; color:var(--sti-light);">${d.fechaStr}</div>
+          </th>`;
+      });
+      hRow1 += `</tr>`;
+
+      let hRow2 = `<tr>`;
+      queryDates.forEach(() => {
+        [1, 2, 3].forEach(t => {
+          hRow2 += `
+            <th class="matrix-shift-th ${t === 1 ? 'first-shift' : ''}">
+              <div>T${t}</div>
+              <div style="font-weight:400; color:#e0f2fe;">${SHIFT_LABELS[t]}</div>
+            </th>`;
+        });
+      });
+      hRow2 += `</tr>`;
+      thead.innerHTML = hRow1 + hRow2;
+
+      const lookup = {};
+      window.planificacionData.forEach(r => {
+        lookup[`${r.Fecha}|${r.Turno}|${r.Sitio}`] = r;
+      });
+
+      const uniqueVessels = new Map();
+      let occupiedCount = 0;
+      let bodyHTML = '';
+
+      ['1', '2', '3'].forEach(sitio => {
+        bodyHTML += `<tr>`;
+        bodyHTML += `<td class="sticky-col matrix-sitio-td"><span class="sitio-marker"></span>SITIO ${sitio}</td>`;
+
+        queryDates.forEach(d => {
+          [1, 2, 3].forEach(turno => {
+            const rec = lookup[`${d.fechaStr}|${turno}|${sitio}`];
+            const clsFirst = turno === 1 ? 'first-shift' : '';
+
+            if (rec && rec.Nave) {
+              occupiedCount++;
+              const bgColor = rec.Color || '#005696';
+              const textColor = getContrastTextColor(bgColor);
+              if (!uniqueVessels.has(rec.Nave)) {
+                uniqueVessels.set(rec.Nave, { color: bgColor, servicio: rec.Servicio });
+              }
+
+              const tipData = encodeURIComponent(JSON.stringify({
+                nave: rec.Nave,
+                servicio: rec.Servicio,
+                full: rec.NaveFullExcel,
+                version: rec.Version,
+                fecha: rec.Fecha,
+                dia: rec.DiaSemana,
+                turno: `Turno ${rec.Turno} (${SHIFT_LABELS[rec.Turno] || ''})`,
+                sitio: `SITIO ${rec.Sitio}`,
+                color: bgColor
+              }));
+
+              bodyHTML += `
+                <td class="matrix-cell occupied ${clsFirst}" style="background-color:${bgColor}; color:${textColor};"
+                    onmouseenter="showCellTooltip(event, '${tipData}')"
+                    onmousemove="moveCellTooltip(event)"
+                    onmouseleave="hideCellTooltip()">
+                  <div class="cell-vessel">${rec.Nave}</div>
+                  ${rec.Servicio ? `<div class="cell-service">${rec.Servicio}</div>` : ''}
+                </td>`;
+            } else {
+              bodyHTML += `<td class="matrix-cell ${clsFirst}" style="background:#fff; color:#cbd5e1;">&mdash;</td>`;
+            }
+          });
+        });
+
+        bodyHTML += `</tr>`;
+      });
+
+      tbody.innerHTML = bodyHTML;
+      document.getElementById('query-result-badge').textContent = `${queryDates.length} día(s) • ${occupiedCount} bloque(s) asignado(s)`;
+
+      if (uniqueVessels.size > 0) {
+        legendCard.classList.remove('hidden');
+        let legHTML = '';
+        uniqueVessels.forEach((info, nave) => {
+          const textColor = getContrastTextColor(info.color);
+          legHTML += `<span class="legend-chip" style="background:${info.color}; color:${textColor};">
+            <i class="fa-solid fa-ship"></i> ${nave} ${info.servicio ? `(${info.servicio})` : ''}
+          </span>`;
+        });
+        legendDiv.innerHTML = legHTML;
+      } else {
+        legendCard.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // TOOLTIP
+    // =========================================================================
+    function showCellTooltip(e, encoded) {
+      const tip = document.getElementById('cell-tooltip');
+      const d = JSON.parse(decodeURIComponent(encoded));
+      tip.innerHTML = `
+        <div style="font-weight:800; font-size:12px; margin-bottom:4px; color:#38bdf8;">${d.nave}</div>
+        <div><strong>Servicio:</strong> ${d.servicio || 'N/A'}</div>
+        <div><strong>Sitio:</strong> ${d.sitio} &bull; <strong>${d.turno}</strong></div>
+        <div><strong>Fecha:</strong> ${d.dia} ${d.fecha}</div>
+        <div style="margin-top:4px; font-size:10px; color:#cbd5e1;"><strong>Excel:</strong> ${d.full || '--'}</div>
+      `;
+      tip.classList.add('visible');
+      moveCellTooltip(e);
+    }
+
+    function moveCellTooltip(e) {
+      const tip = document.getElementById('cell-tooltip');
+      const offset = 14;
+      let left = e.clientX + offset;
+      let top = e.clientY + offset;
+      if (left + 260 > window.innerWidth) left = e.clientX - 270;
+      if (top + 120 > window.innerHeight) top = e.clientY - 120;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function hideCellTooltip() {
+      document.getElementById('cell-tooltip').classList.remove('visible');
+    }
+  </script>
+</body>
+</html>
