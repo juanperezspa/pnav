@@ -247,6 +247,39 @@ table.plan td.void{color:#c3cddb; text-align:center; vertical-align:middle; font
 .chip b{display:block; font-size:12px; font-weight:700; letter-spacing:.01em; white-space:normal; word-break:break-word}
 .chip span{display:block; font-size:10.5px; font-weight:600; opacity:.85; letter-spacing:.05em; margin-top:2px; text-transform:uppercase}
 
+/* ---------- tooltip al pasar el mouse ---------- */
+.hovertip{
+  position:fixed; z-index:150; width:250px; background:#12233c; color:#fff; border-radius:10px;
+  padding:13px 15px 12px; box-shadow:0 18px 40px rgba(6,15,28,.38); pointer-events:none;
+  opacity:0; transform:translateY(4px); transition:opacity .12s, transform .12s;
+}
+.hovertip.show{opacity:1; transform:none}
+.hovertip:after{
+  content:''; position:absolute; left:50%; margin-left:-7px; bottom:-7px; width:14px; height:14px;
+  background:#12233c; transform:rotate(45deg); border-radius:2px;
+}
+.hovertip.below:after{bottom:auto; top:-7px}
+.hovertip .ht-serv{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#9fb6dc; font-weight:700}
+.hovertip .ht-title{font-size:17px; font-weight:700; line-height:1.15; margin:2px 0 10px}
+.hovertip .ht-kv{display:grid; grid-template-columns:1fr 1fr; gap:9px 12px; margin:0; padding-top:10px; border-top:1px solid rgba(255,255,255,.14)}
+.hovertip .ht-kv dt{font-size:9.5px; text-transform:uppercase; letter-spacing:.1em; color:#8fa6c8; font-weight:700}
+.hovertip .ht-kv dd{margin:1px 0 0; font-size:13px; font-weight:600}
+
+/* ---------- leyenda de servicios y naves ---------- */
+.legend-block{display:grid; gap:16px; padding:18px 22px 24px; border-top:1px solid var(--line)}
+.lg-title{font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:#7b8aa1; font-weight:700; display:block; margin-bottom:9px}
+.lg-items{display:flex; flex-wrap:wrap; gap:8px}
+.lg-ship{
+  display:inline-block; border-radius:6px; padding:5px 9px; font-size:11.5px; font-weight:700;
+  box-shadow:0 1px 2px rgba(18,35,60,.12); border:1px solid rgba(18,35,60,.06);
+}
+.lg-svc{
+  display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:6px;
+  padding:4px 10px 4px 5px; font-size:11.5px; font-weight:700; color:var(--blue-900); background:#fff;
+}
+.lg-svc .bars{display:inline-flex; gap:2px}
+.lg-svc .bars i{width:9px; height:15px; border-radius:3px; display:block}
+
 /* ---------- modal ---------- */
 .modal-backdrop{
   position:fixed; inset:0; background:rgba(11,22,38,.55); display:grid; place-items:center; z-index:100; padding:24px;
@@ -440,6 +473,7 @@ table.plan td.void{color:#c3cddb; text-align:center; vertical-align:middle; font
   </div>
 </div>
 
+<div class="hovertip" id="hovertip" aria-hidden="true"></div>
 <div class="toast-wrap" id="toasts"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -948,18 +982,82 @@ function renderGridInto(host, days, recs){
     body += '</tr>';
   });
 
-  host.innerHTML = '<div class="plan-wrap"><table class="plan"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
+  /* ---- leyenda: servicios y naves con sus colores ---- */
+  var svcOrder = [], svcColors = {};
+  var shipOrder = [], shipSeen = {};
+  recs.forEach(function(r){
+    if(!r.nave || String(r.nave).trim().length < 3) return;
+    if(r.servicio){
+      if(!svcColors[r.servicio]){ svcColors[r.servicio] = []; svcOrder.push(r.servicio); }
+      if(svcColors[r.servicio].indexOf(r.color) < 0) svcColors[r.servicio].push(r.color);
+    }
+    if(!shipSeen[r.nave]){ shipSeen[r.nave] = 1; shipOrder.push({nave:r.nave, color:r.color}); }
+  });
+  svcOrder.sort(function(a,b){ return a.localeCompare(b,'es'); });
+  shipOrder.sort(function(a,b){ return a.nave.localeCompare(b.nave,'es'); });
+
+  var legend = '<div class="legend-block">';
+  legend += '<div><span class="lg-title">Servicios</span><div class="lg-items">';
+  svcOrder.forEach(function(sv){
+    var bars = '';
+    svcColors[sv].forEach(function(c){ bars += '<i style="background:#'+esc(c)+'"></i>'; });
+    legend += '<span class="lg-svc"><span class="bars">'+bars+'</span>'+esc(sv)+'</span>';
+  });
+  legend += '</div></div>';
+  legend += '<div><span class="lg-title">Naves</span><div class="lg-items">';
+  shipOrder.forEach(function(sh){
+    legend += '<span class="lg-ship" style="background:#'+esc(sh.color)+';color:'+contrastText(sh.color)+'">'+esc(sh.nave)+'</span>';
+  });
+  legend += '</div></div></div>';
+
+  host.innerHTML = '<div class="plan-wrap"><table class="plan"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+legend;
 
   var chips = host.querySelectorAll('.chip');
   for(var i=0;i<chips.length;i++){
-    chips[i].addEventListener('click', function(){
-      var p = this.getAttribute('data-i').split('|');
+    (function(el){
+      var p = el.getAttribute('data-i').split('|');
       var list = idx[p[0]+'|'+p[1]+'|'+p[2]] || [];
-      var r = list[+p[3]];
-      if(r) openModal(r);
-    });
+      var rec = list[+p[3]];
+      el._rec = rec;
+      if(!rec) return;
+      el.addEventListener('click', function(){ hideTip(); openModal(rec); });
+      el.addEventListener('mouseenter', function(){ showTip(this); });
+      el.addEventListener('mouseleave', hideTipSoon);
+      el.addEventListener('focus', function(){ showTip(this); });
+      el.addEventListener('blur', hideTipSoon);
+    })(chips[i]);
   }
 }
+
+/* ---------- cuadro de detalle al pasar el mouse ---------- */
+var tipTimer = null;
+function showTip(el){
+  var r = el && el._rec; if(!r) return;
+  clearTimeout(tipTimer);
+  var t = $('hovertip');
+  t.innerHTML =
+    '<div class="ht-serv">'+esc(r.servicio || 'Sin servicio')+'</div>'+
+    '<div class="ht-title">'+esc(r.nave)+'</div>'+
+    '<dl class="ht-kv">'+
+      '<div><dt>Sitio</dt><dd>SITIO '+esc(r.sitio)+'</dd></div>'+
+      '<div><dt>Turno</dt><dd>Turno '+esc(r.turno)+'</dd></div>'+
+      '<div><dt>Horario turno</dt><dd>'+esc(HORARIOS[r.turno] || '—')+'</dd></div>'+
+      '<div><dt>Día</dt><dd>'+esc(r.diaSemana)+'</dd></div>'+
+    '</dl>';
+  t.classList.add('show');
+  var rect = el.getBoundingClientRect();
+  var tw = t.offsetWidth, th = t.offsetHeight;
+  var left = rect.left + rect.width/2 - tw/2;
+  if(left < 8) left = 8;
+  if(left + tw > window.innerWidth - 8) left = window.innerWidth - tw - 8;
+  var top = rect.top - th - 12, below = false;
+  if(top < 8){ top = rect.bottom + 12; below = true; }
+  t.classList.toggle('below', below);
+  t.style.left = left + 'px';
+  t.style.top = top + 'px';
+}
+function hideTip(){ clearTimeout(tipTimer); var t=$('hovertip'); if(t) t.classList.remove('show'); }
+function hideTipSoon(){ clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 140); }
 
 /* Llamar a la pagina 3 desde la pagina 2 o 4 */
 function goToQuery(){
@@ -1053,6 +1151,9 @@ function init(){
   $('btnAdminToQuery').addEventListener('click', goToQuery);
   $('btnFilesToQuery').addEventListener('click', goToQuery);
 
+  window.addEventListener('scroll', hideTip, true);
+  window.addEventListener('resize', hideTip);
+
   /* modal */
   $('modalClose').addEventListener('click', closeModal);
   $('modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
@@ -1072,3 +1173,4 @@ document.addEventListener('DOMContentLoaded', init);
 </script>
 </body>
 </html>
+
